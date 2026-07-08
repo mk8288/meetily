@@ -4,6 +4,7 @@ import { BlockNoteSummaryViewRef } from '@/components/AISummary/BlockNoteSummary
 import { toast } from 'sonner';
 import Analytics from '@/lib/analytics';
 import { invoke as invokeTauri } from '@tauri-apps/api/core';
+import { exportSummaryAsPdf } from '@/lib/exportPdf';
 
 interface UseCopyOperationsProps {
   meeting: any;
@@ -189,8 +190,94 @@ export function useCopyOperations({
     }
   }, [aiSummary, meetingTitle, meeting, blockNoteSummaryRef]);
 
+  // Export summary as PDF
+  const handleExportPdf = useCallback(async () => {
+    try {
+      let summaryMarkdown = '';
+
+      console.log('📄 Export PDF - Starting...');
+
+      // Try to get markdown from BlockNote editor first
+      if (blockNoteSummaryRef.current?.getMarkdown) {
+        console.log('📝 Trying to get markdown from ref for PDF export...');
+        summaryMarkdown = await blockNoteSummaryRef.current.getMarkdown();
+        console.log('📝 Got markdown from ref, length:', summaryMarkdown.length);
+      }
+
+      // Fallback: Check if aiSummary has markdown property
+      if (!summaryMarkdown && aiSummary && 'markdown' in aiSummary) {
+        console.log('📝 Using markdown from aiSummary for PDF export');
+        summaryMarkdown = (aiSummary as any).markdown || '';
+      }
+
+      // Fallback: Check for legacy format
+      if (!summaryMarkdown && aiSummary) {
+        console.log('📝 Converting legacy format to markdown for PDF export');
+        const sections = Object.entries(aiSummary)
+          .filter(([key]) => {
+            return key !== 'markdown' && key !== 'summary_json' && key !== '_section_order' && key !== 'MeetingName';
+          })
+          .map(([, section]) => {
+            if (section && typeof section === 'object' && 'title' in section && 'blocks' in section) {
+              const sectionTitle = `## ${section.title}\n\n`;
+              const sectionContent = section.blocks
+                .map((block: any) => `- ${block.content}`)
+                .join('\n');
+              return sectionTitle + sectionContent;
+            }
+            return '';
+          })
+          .filter(s => s.trim())
+          .join('\n\n');
+        summaryMarkdown = sections;
+      }
+
+      if (!summaryMarkdown.trim()) {
+        console.error('❌ No summary content available to export');
+        toast.error('No summary content available to export');
+        return;
+      }
+
+      // Build complete markdown with header
+      const header = `# Meeting Summary: ${meetingTitle}\n\n`;
+      const metadataLine = `**Meeting ID:** ${meeting.id}  \n**Date:** ${new Date(meeting.created_at).toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      })}\n\n---\n\n`;
+
+      const fullMarkdown = header + metadataLine + summaryMarkdown;
+
+      exportSummaryAsPdf(fullMarkdown, {
+        title: meetingTitle || meeting.title || 'Untitled Meeting',
+        id: meeting.id,
+        date: new Date(meeting.created_at).toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        }),
+      });
+
+      console.log('✅ PDF export completed');
+      toast.success('Summary exported as PDF');
+
+      // Track export analytics
+      await Analytics.trackFeatureUsedEnhanced('export_pdf', {
+        meeting_id: meeting.id,
+      });
+    } catch (error) {
+      console.error('❌ Failed to export PDF:', error);
+      toast.error('Failed to export PDF');
+    }
+  }, [aiSummary, meetingTitle, meeting, blockNoteSummaryRef]);
+
   return {
     handleCopyTranscript,
     handleCopySummary,
+    handleExportPdf,
   };
 }

@@ -130,6 +130,8 @@ export default function PageContent({
     blockNoteSummaryRef: meetingData.blockNoteSummaryRef,
   });
 
+  const { handleCopyTranscript, handleCopySummary, handleExportPdf } = copyOperations;
+
   const meetingOperations = useMeetingOperations({
     meeting,
   });
@@ -175,7 +177,7 @@ export default function PageContent({
           transcripts={meetingData.transcripts}
           customPrompt={customPrompt}
           onPromptChange={setCustomPrompt}
-          onCopyTranscript={copyOperations.handleCopyTranscript}
+          onCopyTranscript={handleCopyTranscript}
           onOpenMeetingFolder={meetingOperations.handleOpenMeetingFolder}
           isRecording={isRecording}
           disableAutoScroll={true}
@@ -203,7 +205,8 @@ export default function PageContent({
           summaryRef={meetingData.blockNoteSummaryRef}
           isSaving={meetingData.isSaving}
           onSaveAll={meetingData.saveAllChanges}
-          onCopySummary={copyOperations.handleCopySummary}
+          onCopySummary={handleCopySummary}
+          onExportPdf={handleExportPdf}
           onOpenFolder={meetingOperations.handleOpenMeetingFolder}
           aiSummary={meetingData.aiSummary}
           summaryStatus={summaryGeneration.summaryStatus}

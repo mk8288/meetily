@@ -38,6 +38,7 @@ interface SummaryPanelProps {
   isSaving: boolean;
   onSaveAll: () => Promise<void>;
   onCopySummary: () => Promise<void>;
+  onExportPdf?: () => Promise<void>;
   onOpenFolder: () => Promise<void>;
   aiSummary: Summary | null;
   summaryStatus: 'idle' | 'processing' | 'summarizing' | 'regenerating' | 'completed' | 'error';
@@ -88,6 +89,7 @@ export function SummaryPanel({
   onSaveSummary,
   onSummaryChange,
   onDirtyChange,
+  onExportPdf,
   summaryError,
   onRegenerateSummary,
   getSummaryStatusMessage,
@@ -295,6 +297,7 @@ export function SummaryPanel({
                 isDirty={isTitleDirty || (summaryRef.current?.isDirty || false)}
                 onSave={onSaveAll}
                 onCopy={onCopySummary}
+                onExportPdf={onExportPdf}
                 onFind={() => {
                   // TODO: Implement find in summary functionality
                   console.log('Find in summary clicked');
